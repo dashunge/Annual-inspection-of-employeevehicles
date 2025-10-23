@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="format-detection" content="telephone=yes">
+  <title>车辆登记缴费系统</title>
+  <!-- 引入外部资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  
+  <!-- 配置Tailwind自定义主题 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#10B981',
+            accent: '#F59E0B',
+            danger: '#EF4444',
+            dark: '#1E293B',
+            light: '#F8FAFC'
+          },
+          fontFamily: {
+            inter: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .form-input-focus {
+        @apply focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all;
+      }
+      .btn-primary {
+        @apply bg-primary hover:bg-primary/90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-md hover:shadow-lg;
+      }
+      .btn-secondary {
+        @apply bg-white border border-gray-300 hover:border-primary text-gray-700 font-medium py-3 px-6 rounded-lg transition-all duration-300;
+      }
+      .card-hover {
+        @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+      }
+      .page-transition {
+        @apply transition-all duration-500 ease-in-out;
+      }
+    }
+  </style>
+</head>
+<body class="font-inter bg-gray-50 min-h-screen flex flex-col">
+  <!-- 顶部导航 -->
+  <header class="bg-white shadow-sm sticky top-0 z-50 transition-all duration-300">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <i class="fa fa-car text-primary text-2xl"></i>
+        <h1 class="text-xl md:text-2xl font-bold text-gray-800">车辆登记缴费系统</h1>
+      </div>
+      <div class="hidden md:flex items-center space-x-6">
+        <a href="#" class="text-primary font-medium transition-colors page-link" data-page="form">用户登记</a>
+        <a href="#" class="text-gray-600 hover:text-primary transition-colors page-link" data-page="dashboard">数据统计</a>
+        <a href="#" class="text-gray-600 hover:text-primary transition-colors">帮助中心</a>
+      </div>
+      <button class="md:hidden text-gray-600" id="mobileMenuBtn">
+        <i class="fa fa-bars text-xl"></i>
+      </button>
+    </div>
+    <!-- 移动端菜单 -->
+    <div class="md:hidden hidden bg-white border-t" id="mobileMenu">
+      <div class="container mx-auto px-4 py-3 flex flex-col space-y-3">
+        <a href="#" class="text-primary font-medium py-2 transition-colors page-link" data-page="form">用户登记</a>
+        <a href="#" class="text-gray-600 hover:text-primary py-2 transition-colors page-link" data-page="dashboard">数据统计</a>
+        <a href="#" class="text-gray-600 hover:text-primary py-2 transition-colors">帮助中心</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要内容 -->
+  <main class="flex-grow container mx-auto px-4 py-8 md:py-16">
+    <!-- 表单页面 -->
+    <div id="formPage" class="max-w-3xl mx-auto page-transition">
+      <!-- 步骤指示器 -->
+      <div class="mb-10">
+        <div class="flex justify-between items-center">
+          <div class="flex flex-col items-center">
+            <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center mb-2 step-info">
+              <i class="fa fa-user"></i>
+            </div>
+            <span class="text-sm font-medium text-primary">填写信息</span>
+          </div>
+          <div class="flex-1 h-1 mx-2 bg-gray-200 step-bar-1"></div>
+          <div class="flex flex-col items-center">
+            <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center mb-2 step-payment">
+              <i class="fa fa-credit-card"></i>
+            </div>
+            <span class="text-sm font-medium text-gray-500">完成支付</span>
+          </div>
+          <div class="flex-1 h-1 mx-2 bg-gray-200 step-bar-2"></div>
+          <div class="flex flex-col items-center">
+            <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center mb-2 step-complete">
+              <i class="fa fa-check"></i>
+            </div>
+            <span class="text-sm font-medium text-gray-500">登记完成</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 表单卡片 -->
+      <div class="bg-white rounded-2xl shadow-xl overflow-hidden transition-all duration-500">
+        <!-- 表单标题 -->
+        <div class="bg-primary/5 px-6 py-6 border-b border-gray-100">
+          <h2 class="text-[clamp(1.25rem,3vw,1.75rem)] font-bold text-gray-800">车辆信息登记</h2>
+          <p class="text-gray-500 mt-1">请填写以下信息完成车辆登记并缴纳相关费用</p>
+        </div>
+
+        <!-- 表单内容 -->
+        <form id="registrationForm" class="p-6 md:p-8 space-y-6">
+          <!-- 姓名 -->
+          <div class="form-group">
+            <label for="name" class="block text-gray-700 font-medium mb-2">姓名 <span class="text-danger">*</span></label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                <i class="fa fa-user"></i>
+              </span>
+              <input type="text" id="name" name="name" 
+                class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg form-input-focus"
+                placeholder="请输入您的姓名" required>
+              <div class="hidden error-message text-danger text-sm mt-1">
+                <i class="fa fa-exclamation-circle mr-1"></i>
+                <span>请输入您的姓名</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 科室 -->
+          <div class="form-group">
+            <label for="department" class="block text-gray-700 font-medium mb-2">科室 <span class="text-danger">*</span></label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                <i class="fa fa-sitemap"></i>
+              </span>
+              <input type="text" id="department" name="department" 
+                class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg form-input-focus"
+                placeholder="请输入您的科室" required>
+              <div class="hidden error-message text-danger text-sm mt-1">
+                <i class="fa fa-exclamation-circle mr-1"></i>
+                <span>请输入您的科室</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 手机号码 -->
+          <div class="form-group">
+            <label for="phone" class="block text-gray-700 font-medium mb-2">手机号码 <span class="text-danger">*</span></label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                <i class="fa fa-phone"></i>
+              </span>
+              <input type="tel" id="phone" name="phone" 
+                class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg form-input-focus"
+                placeholder="请输入您的手机号码" required maxlength="11">
+              <div class="hidden error-message text-danger text-sm mt-1">
+                <i class="fa fa-exclamation-circle mr-1"></i>
+                <span>请输入有效的手机号码</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 车辆类型选择 (可多选) -->
+          <div class="form-group">
+            <label class="block text-gray-700 font-medium mb-3">登记车辆 <span class="text-danger">*</span></label>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="vehicle-option card-hover rounded-xl border-2 border-gray-200 p-4 flex items-center space-x-4 cursor-pointer" data-type="car" data-price="10">
+                <div class="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center">
+                  <i class="fa fa-car text-primary text-2xl"></i>
+                </div>
+                <div>
+                  <h3 class="font-medium text-gray-800">汽车</h3>
+                  <p class="text-primary font-bold">¥10.00</p>
+                </div>
+                <div class="ml-auto vehicle-checkbox w-6 h-6 rounded border-2 border-gray-300 flex items-center justify-center transition-all">
+                  <i class="fa fa-check text-white text-xs hidden"></i>
+                </div>
+              </div>
+              
+              <div class="vehicle-option card-hover rounded-xl border-2 border-gray-200 p-4 flex items-center space-x-4 cursor-pointer" data-type="electric" data-price="5">
+                <div class="w-14 h-14 bg-secondary/10 rounded-full flex items-center justify-center">
+                  <i class="fa fa-bolt text-secondary text-2xl"></i>
+                </div>
+                <div>
+                  <h3 class="font-medium text-gray-800">电动车</h3>
+                  <p class="text-secondary font-bold">¥5.00</p>
+                </div>
+                <div class="ml-auto vehicle-checkbox w-6 h-6 rounded border-2 border-gray-300 flex items-center justify-center transition-all">
+                  <i class="fa fa-check text-white text-xs hidden"></i>
+                </div>
+              </div>
+            </div>
+            <div class="hidden error-message text-danger text-sm mt-2">
+              <i class="fa fa-exclamation-circle mr-1"></i>
+              <span>请至少选择一种车辆类型</span>
+            </div>
+          </div>
+
+          <!-- 汽车车牌号码 -->
+          <div class="form-group" id="licensePlateGroup">
+            <label for="licensePlate" class="block text-gray-700 font-medium mb-2">车牌号码</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
+                <i class="fa fa-id-card"></i>
+              </span>
+              <input type="text" id="licensePlate" name="licensePlate" 
+                class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg form-input-focus"
+                placeholder="请输入车牌号码，例如：粤A12345">
+              <div class="hidden error-message text-danger text-sm mt-1">
+                <i class="fa fa-exclamation-circle mr-1"></i>
+                <span>请输入有效的车牌号码</span>
+              </div>
+              <p class="text-gray-400 text-xs mt-1">* 如选择了汽车，请填写此项</p>
+            </div>
+          </div>
+
+          <!-- 费用信息 -->
+          <div class="border-t border-gray-100 pt-6 mt-4">
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">选择车辆</span>
+              <span id="vehicleTypeText" class="text-gray-800 font-medium">-</span>
+            </div>
+            <div class="flex justify-between mb-4">
+              <span class="text-gray-600">合计金额</span>
+              <span id="amountText" class="text-primary font-bold text-xl">¥0.00</span>
+            </div>
+            
+            <input type="hidden" id="selectedVehicleTypes" name="vehicleTypes" value="">
+            <input type="hidden" id="paymentAmount" name="amount" value="0">
+            
+            <!-- 提交按钮 -->
+            <button type="button" id="submitBtn" class="btn-primary w-full flex justify-center items-center">
+              <span>确认信息并支付</span>
+              <i class="fa fa-arrow-right ml-2"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 支付弹窗 (默认隐藏) -->
+      <div id="paymentModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all duration-300 scale-95 opacity-0" id="modalContent">
+          <div class="p-6 border-b border-gray-100">
+            <div class="flex justify-between items-center">
+              <h3 class="text-xl font-bold text-gray-800">微信支付</h3>
+              <button id="closeModal" class="text-gray-500 hover:text-gray-700 transition-colors">
+                <i class="fa fa-times text-xl"></i>
+              </button>
+            </div>
+          </div>
+          
+          <div class="p-6">
+            <div class="text-center mb-6">
+              <p class="text-gray-600 mb-2">请使用微信扫描下方二维码支付</p>
+              <p class="text-primary font-bold text-2xl" id="modalAmount">¥0.00</p>
+            </div>
+            
+            <!-- 使用提供的微信支付二维码图片 -->
+            <div class="flex justify-center mb-6">
+              <div class="bg-white p-2 rounded-lg shadow-md">
+                <img src="https://p3-flow-imagex-download-sign.byteimg.com/tos-cn-i-a9rns2rl98/d59b337b98a542c7ba78054cf7ac383a.jpg~tplv-a9rns2rl98-24:720:720.image?rcl=20251017102114F19FB8E399D0AD1E18ED&rk3s=8e244e95&rrcfp=8a172a1a&x-expires=1761272474&x-signature=J7ORi6w2YYBggvtfEHHDNvhsYks%3D" 
+                     alt="微信支付二维码" 
+                     class="w-56 h-56 object-contain rounded"
+                     loading="lazy">
+              </div>
+            </div>
+            
+            <div class="flex space-x-3">
+              <button id="cancelPayment" class="btn-secondary flex-1">取消支付</button>
+              <button id="confirmPayment" class="btn-primary flex-1">
+                <i class="fa fa-check mr-2"></i>已完成支付
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 成功提示 (默认隐藏) -->
+      <div id="successMessage" class="bg-white rounded-2xl shadow-xl p-8 text-center hidden">
+        <div class="w-20 h-20 bg-secondary/20 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
+          <i class="fa fa-check text-secondary text-3xl"></i>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-800 mb-2">登记成功！</h3>
+        <p class="text-gray-600 mb-6">您的车辆已成功登记，缴费已完成</p>
+        <div class="bg-gray-50 rounded-xl p-4 text-left mb-6">
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p class="text-gray-500">姓名</p>
+              <p id="successName" class="font-medium"></p>
+            </div>
+            <div>
+              <p class="text-gray-500">科室</p>
+              <p id="successDepartment" class="font-medium"></p>
+            </div>
+            <div>
+              <p class="text-gray-500">手机号码</p>
+              <p id="successPhone" class="font-medium"></p>
+            </div>
+            <div>
+              <p class="text-gray-500">车辆类型</p>
+              <p id="successVehicle" class="font-medium"></p>
+            </div>
+            <div>
+              <p class="text-gray-500">车牌号码</p>
+              <p id="successPlate" class="font-medium"></p>
+            </div>
+            <div>
+              <p class="text-gray-500">缴费金额</p>
+              <p id="successAmount" class="font-medium text-primary"></p>
+            </div>
+            <div>
+              <p class="text-gray-500">登记时间</p>
+              <p id="successTime" class="font-medium"></p>
+            </div>
+          </div>
+        </div>
+        <button id="restartBtn" class="btn-primary">
+          <i class="fa fa-refresh mr-2"></i>重新登记
+        </button>
+      </div>
+    </div>
+
+    <!-- 数据统计页面 -->
+    <div id="dashboardPage" class="max-w-5xl mx-auto hidden page-transition">
+      <div class="mb-8">
+        <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-gray-800">数据统计分析</h2>
+        <p class="text-gray-500 mt-1">车辆登记缴费数据汇总与分析</p>
+      </div>
+
+      <!-- 数据概览卡片 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow-md p-6 card-hover">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-gray-500 text-sm">总登记数</p>
+              <h3 class="text-3xl font-bold text-gray-800 mt-1" id="totalRegistrations">0</h3>
+            </div>
+            <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+              <i class="fa fa-users text-primary text-xl"></i>
+            </div>
+          </div>
+          <div class="mt-4 text-sm flex items-center">
+            <span class="text-secondary flex items-center">
+              <i class="fa fa-arrow-up mr-1"></i>12%
+            </span>
+            <span class="text-gray-500 ml-2">较上周</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 card-hover">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-gray-500 text-sm">总收入</p>
+              <h3 class="text-3xl font-bold text-gray-800 mt-1" id="totalRevenue">¥0</h3>
+            </div>
+            <div class="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center">
+              <i class="fa fa-money text-secondary text-xl"></i>
+            </div>
+          </div>
+          <div class="mt-4 text-sm flex items-center">
+            <span class="text-secondary flex items-center">
+              <i class="fa fa-arrow-up mr-1"></i>8.5%
+            </span>
+            <span class="text-gray-500 ml-2">较上周</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 card-hover">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-gray-500 text-sm">汽车登记数</p>
+              <h3 class="text-3xl font-bold text-gray-800 mt-1" id="carRegistrations">0</h3>
+            </div>
+            <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+              <i class="fa fa-car text-primary text-xl"></i>
+            </div>
+          </div>
+          <div class="mt-4 text-sm flex items-center">
+            <span class="text-gray-500">占比 <span id="carPercentage">0%</span></span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 card-hover">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-gray-500 text-sm">电动车登记数</p>
+              <h3 class="text-3xl font-bold text-gray-800 mt-1" id="electricRegistrations">0</h3>
+            </div>
+            <div class="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center">
+              <i class="fa fa-bolt text-secondary text-xl"></i>
+            </div>
+          </div>
+          <div class="mt-4 text-sm flex items-center">
+            <span class="text-gray-500">占比 <span id="electricPercentage">0%</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图表区域 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow-md p-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">车辆类型分布</h3>
+          <div class="h-64">
+            <canvas id="vehicleTypeChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">每日登记趋势</h3>
+          <div class="h-64">
+            <canvas id="dailyTrendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最近登记列表 -->
+      <div class="bg-white rounded-xl shadow-md p-6">
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-lg font-semibold text-gray-800">最近登记记录</h3>
+          <button id="refreshData" class="text-primary hover:text-primary/80 transition-colors text-sm flex items-center">
+            <i class="fa fa-refresh mr-1"></i> 刷新数据
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full">
+            <thead>
+              <tr class="border-b border-gray-200">
+                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">姓名</th>
+                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">科室</th>
+                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">手机号码</th>
+                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">车辆类型</th>
+                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">车牌号码</th>
+                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">金额</th>
+                <th class="text-left py-3 px-4 text-sm font-medium text-gray-500">登记时间</th>
+              </tr>
+            </thead>
+            <tbody id="recentRegistrations">
+              <tr>
+                <td colspan="7" class="text-center py-8 text-gray-500">暂无登记数据</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-gray-800 text-gray-400 py-8 mt-16">
+    <div class="container mx-auto px-4">
+      <div class="flex flex-col md:flex-row justify-between items-center">
+        <div class="mb-4 md:mb-0">
+          <div class="flex items-center space-x-2">
+            <i class="fa fa-car text-primary"></i>
+            <span class="text-white font-bold">车辆登记缴费系统</span>
+          </div>
+          <p class="text-sm mt-2">高效便捷的车辆管理服务平台</p>
+        </div>
+        <div class="flex flex-wrap justify-center space-x-6">
+          <a href="#" class="hover:text-primary transition-colors"><i class="fa fa-question-circle"></i> 帮助中心</a>
+          <a href="tel:13922092383" class="hover:text-primary transition-colors"><i class="fa fa-phone"></i> 联系我们</a>
+          <a href="#" class="hover:text-primary transition-colors"><i class="fa fa-shield"></i> 隐私政策</a>
+        </div>
+      </div>
+      <div class="border-t border-gray-700 mt-6 pt-6 text-center text-sm">
+        <p>© 2025 车辆登记缴费系统 版权所有</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 全局数据存储
+    let registrationData = JSON.parse(localStorage.getItem('registrationData')) || [];
+    
+    // DOM元素
+    const formPage = document.getElementById('formPage');
+    const dashboardPage = document.getElementById('dashboardPage');
+    const pageLinks = document.querySelectorAll('.page-link');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const form = document.getElementById('registrationForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const vehicleOptions = document.querySelectorAll('.vehicle-option');
+    const selectedVehicleTypes = document.getElementById('selectedVehicleTypes');
+    const paymentAmount = document.getElementById('paymentAmount');
+    const vehicleTypeText = document.getElementById('vehicleTypeText');
+    const amountText = document.getElementById('amountText');
+    const licensePlateGroup = document.getElementById('licensePlateGroup');
+    const licensePlate = document.getElementById('licensePlate');
+    const paymentModal = document.getElementById('paymentModal');
+    const modalContent = document.getElementById('modalContent');
+    const modalAmount = document.getElementById('modalAmount');
+    const closeModal = document.getElementById('closeModal');
+    const cancelPayment = document.getElementById('cancelPayment');
+    const confirmPayment = document.getElementById('confirmPayment');
+    const successMessage = document.getElementById('successMessage');
+    const restartBtn = document.getElementById('restartBtn');
+    const formCard = formPage.querySelector('.bg-white.rounded-2xl.shadow-xl');
+    const stepInfo = document.querySelector('.step-info');
+    const stepPayment = document.querySelector('.step-payment');
+    const stepComplete = document.querySelector('.step-complete');
+    const stepBar1 = document.querySelector('.step-bar-1');
+    const stepBar2 = document.querySelector('.step-bar-2');
+    const refreshDataBtn = document.getElementById('refreshData');
+    const departmentInput = document.getElementById('department');
+    
+    // 图表实例
+    let vehicleTypeChart = null;
+    let dailyTrendChart = null;
+    
+    // 表单数据
+    let formData = {
+      name: '',
+      department: '',
+      phone: '',
+      vehicleTypes: [],
+      vehicleTypeNames: [],
+      licensePlate: '',
+      amount: 0
+    };
+
+    // 页面切换
+    pageLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetPage = link.getAttribute('data-page');
+        
+        if (targetPage === 'form') {
+          formPage.classList.remove('hidden');
+          dashboardPage.classList.add('hidden');
+          pageLinks.forEach(l => l.classList.remove('text-primary', 'font-medium'));
+          document.querySelector(`.page-link[data-page="form"]`).classList.add('text-primary', 'font-medium');
+        } else if (targetPage === 'dashboard') {
+          formPage.classList.add('hidden');
+          dashboardPage.classList.remove('hidden');
+          pageLinks.forEach(l => l.classList.remove('text-primary', 'font-medium'));
+          document.querySelector(`.page-link[data-page="dashboard"]`).classList.add('text-primary', 'font-medium');
+          updateDashboardData();
+        }
+        
+        // 关闭移动菜单
+        mobileMenu.classList.add('hidden');
+      });
+    });
+
+    // 移动端菜单切换
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+
+    // 车辆类型选项点击事件 (可多选)
+    vehicleOptions.forEach(option => {
+      option.addEventListener('click', () => {
+        const type = option.getAttribute('data-type');
+        const price = parseInt(option.getAttribute('data-price'));
+        const name = option.querySelector('h3').textContent;
+        const checkbox = option.querySelector('.vehicle-checkbox');
+        const checkIcon = checkbox.querySelector('i');
+        
+        // 切换选中状态
+        if (formData.vehicleTypes.includes(type)) {
+          // 取消选中
+          formData.vehicleTypes = formData.vehicleTypes.filter(t => t !== type);
+          formData.vehicleTypeNames = formData.vehicleTypeNames.filter(n => n !== name);
+          formData.amount -= price;
+          
+          checkbox.classList.remove('bg-primary', 'border-primary');
+          checkbox.classList.add('border-gray-300');
+          checkIcon.classList.add('hidden');
+        } else {
+          // 选中
+          formData.vehicleTypes.push(type);
+          formData.vehicleTypeNames.push(name);
+          formData.amount += price;
+          
+          checkbox.classList.remove('border-gray-300');
+          checkbox.classList.add('bg-primary', 'border-primary');
+          checkIcon.classList.remove('hidden');
+        }
+        
+        // 更新隐藏字段
+        selectedVehicleTypes.value = formData.vehicleTypes.join(',');
+        paymentAmount.value = formData.amount;
+        
+        // 更新显示
+        vehicleTypeText.textContent = formData.vehicleTypeNames.length > 0 ? 
+          formData.vehicleTypeNames.join('、') : '-';
+        amountText.textContent = `¥${formData.amount.toFixed(2)}`;
+        
+        // 控制车牌号码字段显示
+        if (formData.vehicleTypes.includes('car')) {
+          licensePlate.required = true;
+          licensePlateGroup.querySelector('label').innerHTML = '车牌号码 <span class="text-danger">*</span>';
+        } else {
+          licensePlate.required = false;
+          licensePlateGroup.querySelector('label').textContent = '车牌号码';
+          licensePlate.value = '';
+        }
+        
+        // 清除错误提示
+        hideError(option.closest('.form-group'));
+      });
+    });
+
+    // 表单输入事件监听
+    form.addEventListener('input', (e) => {
+      const id = e.target.id;
+      if (id in formData) {
+        formData[id] = e.target.value;
+        
+        // 输入时清除错误提示
+        if (e.target.value) {
+          hideError(e.target.closest('.form-group'));
+        }
+      }
+    });
+
+    // 提交按钮点击事件
+    submitBtn.addEventListener('click', () => {
+      if (validateForm()) {
+        // 显示支付弹窗
+        showPaymentModal();
+      }
+    });
+
+    // 显示支付弹窗
+    function showPaymentModal() {
+      paymentModal.classList.remove('hidden');
+      // 触发动画
+      setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100');
+      }, 10);
+      
+      // 更新弹窗金额
+      modalAmount.textContent = `¥${formData.amount.toFixed(2)}`;
+      
+      // 更新步骤指示器
+      stepPayment.classList.remove('bg-gray-200', 'text-gray-500');
+      stepPayment.classList.add('bg-primary', 'text-white');
+      stepBar1.classList.remove('bg-gray-200');
+      stepBar1.classList.add('bg-primary');
+    }
+
+    // 关闭支付弹窗
+    function closePaymentModal() {
+      modalContent.classList.remove('scale-100', 'opacity-100');
+      modalContent.classList.add('scale-95', 'opacity-0');
+      
+      setTimeout(() => {
+        paymentModal.classList.add('hidden');
+      }, 300);
+    }
+
+    // 关闭按钮事件
+    closeModal.addEventListener('click', closePaymentModal);
+    cancelPayment.addEventListener('click', closePaymentModal);
+
+    // 点击模态框外部关闭
+    paymentModal.addEventListener('click', (e) => {
+      if (e.target === paymentModal) {
+        closePaymentModal();
+      }
+    });
+
+    // 确认支付按钮事件
+    confirmPayment.addEventListener('click', () => {
+      closePaymentModal();
+      
+      // 显示加载状态
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>处理中...';
+      
+      // 模拟支付处理
+      setTimeout(() => {
+        // 保存登记数据
+        const now = new Date();
+        const registrationRecord = {
+          id: Date.now(),
+          name: formData.name,
+          department: formData.department,
+          phone: formData.phone,
+          vehicleTypes: formData.vehicleTypes,
+          vehicleTypeNames: formData.vehicleTypeNames,
+          licensePlate: formData.licensePlate || '-',
+          amount: formData.amount,
+          time: now.toISOString(),
+          timeText: now.toLocaleString()
+        };
+        
+        registrationData.push(registrationRecord);
+        localStorage.setItem('registrationData', JSON.stringify(registrationData));
+        
+        // 隐藏表单，显示成功消息
+        formCard.classList.add('hidden');
+        successMessage.classList.remove('hidden');
+        
+        // 更新成功消息内容
+        document.getElementById('successName').textContent = formData.name;
+        document.getElementById('successDepartment').textContent = formData.department;
+        document.getElementById('successPhone').textContent = formData.phone;
+        document.getElementById('successVehicle').textContent = formData.vehicleTypeNames.join('、');
+        document.getElementById('successPlate').textContent = formData.licensePlate || '-';
+        document.getElementById('successAmount').textContent = `¥${formData.amount.toFixed(2)}`;
+        document.getElementById('successTime').textContent = now.toLocaleString();
+        
+        // 更新步骤指示器
+        stepComplete.classList.remove('bg-gray-200', 'text-gray-500');
+        stepComplete.classList.add('bg-secondary', 'text-white');
+        stepBar2.classList.remove('bg-gray-200');
+        stepBar2.classList.add('bg-primary');
+        
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>确认信息并支付</span><i class="fa fa-arrow-right ml-2"></i>';
+      }, 1500);
+    });
+
+    // 重新登记按钮事件
+    restartBtn.addEventListener('click', () => {
+      resetForm();
+    });
+
+    // 重置表单
+    function resetForm() {
+      // 重置表单数据
+      form.reset();
+      formData = {
+        name: '',
+        department: '',
+        phone: '',
+        vehicleTypes: [],
+        vehicleTypeNames: [],
+        licensePlate: '',
+        amount: 0
+      };
+      
+      // 重置车辆选项
+      vehicleOptions.forEach(option => {
+        const checkbox = option.querySelector('.vehicle-checkbox');
+        const checkIcon = checkbox.querySelector('i');
+        
+        option.classList.remove('border-primary', 'bg-primary/5');
+        option.classList.add('border-gray-200');
+        checkbox.classList.remove('bg-primary', 'border-primary');
+        checkbox.classList.add('border-gray-300');
+        checkIcon.classList.add('hidden');
+      });
+      
+      // 重置显示
+      vehicleTypeText.textContent = '-';
+      amountText.textContent = '¥0.00';
+      selectedVehicleTypes.value = '';
+      paymentAmount.value = '0';
+      licensePlateGroup.querySelector('label').textContent = '车牌号码';
+      
+      // 隐藏成功消息，显示表单
+      successMessage.classList.add('hidden');
+      formCard.classList.remove('hidden');
+      
+      // 重置步骤指示器
+      stepPayment.classList.remove('bg-primary', 'text-white');
+      stepPayment.classList.add('bg-gray-200', 'text-gray-500');
+      stepComplete.classList.remove('bg-secondary', 'text-white');
+      stepComplete.classList.add('bg-gray-200', 'text-gray-500');
+      stepBar1.classList.remove('bg-primary');
+      stepBar1.classList.add('bg-gray-200');
+      stepBar2.classList.remove('bg-primary');
+      stepBar2.classList.add('bg-gray-200');
+      
+      // 清除所有错误提示
+      document.querySelectorAll('.error-message').forEach(el => {
+        el.classList.add('hidden');
+      });
+      document.querySelectorAll('input').forEach(input => {
+        input.classList.remove('border-danger');
+        input.classList.add('border-gray-300');
+      });
+    }
+
+    // 表单验证
+    function validateForm() {
+      let isValid = true;
+      
+      // 验证姓名
+      if (!formData.name.trim()) {
+        showError(document.querySelector('#name').closest('.form-group'));
+        isValid = false;
+      }
+      
+      // 验证科室
+      if (!formData.department.trim()) {
+        showError(document.querySelector('#department').closest('.form-group'));
+        isValid = false;
+      }
+      
+      // 验证手机号码
+      const phoneRegex = /^1[3-9]\d{9}$/;
+      if (!phoneRegex.test(formData.phone)) {
+        showError(document.querySelector('#phone').closest('.form-group'));
+        isValid = false;
+      }
+      
+      // 验证车辆类型选择
+      if (formData.vehicleTypes.length === 0) {
+        showError(document.querySelector('.vehicle-option').closest('.form-group'));
+        isValid = false;
+      }
+      
+      // 验证车牌号码（如果选择了汽车）
+      if (formData.vehicleTypes.includes('car') && !formData.licensePlate.trim()) {
+        showError(document.querySelector('#licensePlate').closest('.form-group'));
+        isValid = false;
+      }
+      
+      return isValid;
+    }
+    
+    // 显示错误提示
+    function showError(formGroup) {
+      const input = formGroup.querySelector('input');
+      const errorMessage = formGroup.querySelector('.error-message');
+      
+      if (input) {
+        input.classList.remove('border-gray-300');
+        input.classList.add('border-danger');
+      }
+      
+      if (errorMessage) {
+        errorMessage.classList.remove('hidden');
+      }
+    }
+    
+    // 隐藏错误提示
+    function hideError(formGroup) {
+      const input = formGroup.querySelector('input');
+      const errorMessage = formGroup.querySelector('.error-message');
+      
+      if (input) {
+        input.classList.remove('border-danger');
+        input.classList.add('border-gray-300');
+      }
+      
+      if (errorMessage) {
+        errorMessage.classList.add('hidden');
+      }
+    }
+
+    // 刷新数据按钮事件
+    refreshDataBtn.addEventListener('click', () => {
+      updateDashboardData();
+      
+      // 添加刷新动画
+      refreshDataBtn.querySelector('i').classList.add('fa-spin');
+      setTimeout(() => {
+        refreshDataBtn.querySelector('i').classList.remove('fa-spin');
+      }, 1000);
+    });
+
+    // 更新仪表盘数据
+    function updateDashboardData() {
+      // 从本地存储加载最新数据
+      registrationData = JSON.parse(localStorage.getItem('registrationData')) || [];
+      
+      // 计算统计数据
+      const totalRegistrations = registrationData.length;
+      const totalRevenue = registrationData.reduce((sum, item) => sum + item.amount, 0);
+      const carRegistrations = registrationData.filter(item => item.vehicleTypes.includes('car')).length;
+      const electricRegistrations = registrationData.filter(item => item.vehicleTypes.includes('electric')).length;
+      const carPercentage = totalRegistrations > 0 ? Math.round((carRegistrations / totalRegistrations) * 100) : 0;
+      const electricPercentage = totalRegistrations > 0 ? Math.round((electricRegistrations / totalRegistrations) * 100) : 0;
+      
+      // 更新统计卡片
+      document.getElementById('totalRegistrations').textContent = totalRegistrations;
+      document.getElementById('totalRevenue').textContent = `¥${totalRevenue.toFixed(2)}`;
+      document.getElementById('carRegistrations').textContent = carRegistrations;
+      document.getElementById('electricRegistrations').textContent = electricRegistrations;
+      document.getElementById('carPercentage').textContent = `${carPercentage}%`;
+      document.getElementById('electricPercentage').textContent = `${electricPercentage}%`;
+      
+      // 更新最近登记记录
+      updateRecentRegistrations();
+      
+      // 更新图表
+      updateVehicleTypeChart(carRegistrations, electricRegistrations);
+      updateDailyTrendChart();
+    }
+
+    // 更新最近登记记录
+    function updateRecentRegistrations() {
+      const tableBody = document.getElementById('recentRegistrations');
+      
+      // 按时间排序，显示最近的10条记录
+      const sortedData = [...registrationData].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 10);
+      
+      if (sortedData.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="text-center py-8 text-gray-500">暂无登记数据</td>
+          </tr>
+        `;
+        return;
+      }
+      
+      tableBody.innerHTML = sortedData.map(item => `
+        <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+          <td class="py-3 px-4">${item.name}</td>
+          <td class="py-3 px-4">${item.department}</td>
+          <td class="py-3 px-4">${item.phone}</td>
+          <td class="py-3 px-4">${item.vehicleTypeNames.join('、')}</td>
+          <td class="py-3 px-4">${item.licensePlate}</td>
+          <td class="py-3 px-4 text-primary font-medium">¥${item.amount.toFixed(2)}</td>
+          <td class="py-3 px-4 text-sm text-gray-500">${item.timeText}</td>
+        </tr>
+      `).join('');
+    }
+
+    // 更新车辆类型分布图表
+    function updateVehicleTypeChart(carCount, electricCount) {
+      const ctx = document.getElementById('vehicleTypeChart').getContext('2d');
+      
+      // 如果图表已存在，先销毁
+      if (vehicleTypeChart) {
+        vehicleTypeChart.destroy();
+      }
+      
+      vehicleTypeChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['汽车', '电动车'],
+          datasets: [{
+            data: [carCount, electricCount],
+            backgroundColor: ['#3B82F6', '#10B981'],
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                padding: 20,
+                usePointStyle: true,
+                pointStyle: 'circle'
+              }
+            }
+          },
+          cutout: '70%'
+        }
+      });
+    }
+
+    // 更新每日趋势图表
+    function updateDailyTrendChart() {
+      // 按日期分组数据
+      const dailyData = {};
+      
+      // 获取最近7天的日期
+      const today = new Date();
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date(today);
+        date.setDate(today.getDate() - i);
+        const dateStr = date.toLocaleDateString();
+        dailyData[dateStr] = 0;
+      }
+      
+      // 统计每天的登记数量
+      registrationData.forEach(item => {
+        const itemDate = new Date(item.time);
+        const dateStr = itemDate.toLocaleDateString();
+        if (dailyData.hasOwnProperty(dateStr)) {
+          dailyData[dateStr]++;
+        }
+      });
+      
+      const ctx = document.getElementById('dailyTrendChart').getContext('2d');
+      
+      // 如果图表已存在，先销毁
+      if (dailyTrendChart) {
+        dailyTrendChart.destroy();
+      }
+      
+      dailyTrendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: Object.keys(dailyData),
+          datasets: [{
+            label: '登记数量',
+            data: Object.values(dailyData),
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            borderColor: '#3B82F6',
+            borderWidth: 2,
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#3B82F6',
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 初始化时验证表单函数的完整性
+    if (typeof validateForm !== 'function') {
+      // 补全表单验证函数
+      function validateForm() {
+        let isValid = true;
+        
+        // 验证姓名
+        if (!formData.name.trim()) {
+          showError(document.querySelector('#name').closest('.form-group'));
+          isValid = false;
+        }
+        
+        // 验证科室
+        if (!formData.department.trim()) {
+          showError(document.querySelector('#department').closest('.form-group'));
+          isValid = false;
+        }
+        
+        // 验证手机号码
+        const phoneRegex = /^1[3-9]\d{9}$/;
+        if (!phoneRegex.test(formData.phone)) {
+          showError(document.querySelector('#phone').closest('.form-group'));
+          isValid = false;
+        }
+        
+        // 验证车辆类型选择
+        if (formData.vehicleTypes.length === 0) {
+          showError(document.querySelector('.vehicle-option').closest('.form-group'));
+          isValid = false;
+        }
+        
+        // 验证车牌号码（如果选择了汽车）
+        if (formData.vehicleTypes.includes('car') && !formData.licensePlate.trim()) {
+          showError(document.querySelector('#licensePlate').closest('.form-group'));
+          isValid = false;
+        }
+        
+        return isValid;
+      }
+      
+      // 补全显示错误函数
+      function showError(formGroup) {
+        const input = formGroup.querySelector('input');
+        const errorMessage = formGroup.querySelector('.error-message');
+        
+        if (input) {
+          input.classList.remove('border-gray-300');
+          input.classList.add('border-danger');
+        }
+        
+        if (errorMessage) {
+          errorMessage.classList.remove('hidden');
+        }
+      }
+      
+      // 补全隐藏错误函数
+      function hideError(formGroup) {
+        const input = formGroup.querySelector('input');
+        const errorMessage = formGroup.querySelector('.error-message');
+        
+        if (input) {
+          input.classList.remove('border-danger');
+          input.classList.add('border-gray-300');
+        }
+        
+        if (errorMessage) {
+          errorMessage.classList.add('hidden');
+        }
+      }
+    }
+  </script>
+</body>
+</html>
